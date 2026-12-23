@@ -1,3 +1,7 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "nanoCMS"
 version = "0.1.0"
@@ -5,11 +9,21 @@ description = "nanoCMS - A lightweight CMS"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "cerberus>=1.3.7",
-    "flask>=3.1.0",
-    "flask-cors>=6.0.1",
-    "flask-limiter>=3.13",
-    "flask-wtf>=1.2.2",
-    "python-dotenv>=1.1.0",
-    "pyyaml>=6.0.3",
+    "cerberus==1.3.7",
+    "flask==3.1.0",
+    "flask-cors==6.0.1",
+    "flask-limiter==3.13",
+    "flask-wtf==1.2.2",
+    "python-dotenv==1.1.0",
+    "pyyaml==6.0.3",
 ]
+
+[dependency-groups]
+dev = ["pytest==8.4.2", "pytest-cov==6.1.1"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["cms"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=cms --cov-report=term-missing --cov-fail-under=90"

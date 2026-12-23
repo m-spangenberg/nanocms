@@ -1,38 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Help - nanoCMS</title>
-    <!-- icons and manifest -->
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
-  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}">
-  <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}">
-    <link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}">
-    <!-- styles -->
-    <link href="{{ url_for('static', filename='css/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
-    <script src="{{ url_for('static', filename='js/bootstrap/bootstrap.bundle.min.js') }}"></script>
-    <script>
-      if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        document.documentElement.setAttribute('data-bs-theme', 'dark');
-      }
-    </script>
-    <link href="{{ url_for('static', filename='css/highlightjs/default.min.css') }}" rel="stylesheet">
-    <script src="{{ url_for('static', filename='js/highlightjs/highlight.min.js') }}"></script>
-  </head>
-  <body>
-
-    <script>hljs.highlightAll();</script>
-
-    <nav class="navbar bg-body-tertiary px-3 d-flex justify-content-between">
-      <a href="{{ url_for('main.dashboard') }}" class="navbar-brand mb-0 h1" style="text-decoration: none; color: inherit;">nanoCMS</a>
-      <div class="d-flex align-items-center" style="gap: 0.5em;">
-        <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-primary">Dashboard</a>
-        <a href="{{ url_for('main.settings') }}" class="btn btn-outline-warning">Settings</a>
-        <a href="{{ url_for('main.logout') }}" class="btn btn-outline-secondary">Logout</a>
-      </div>
-    </nav>
-
+{% extends "base.html" %}
+{% block title %}Help - nanoCMS{% endblock %}
+{% block head_extra %}
+  <link href="{{ url_for('static', filename='css/highlightjs/default.min.css') }}" rel="stylesheet">
+  <script src="{{ url_for('static', filename='js/highlightjs/highlight.min.js') }}"></script>
+{% endblock %}
+{% block content %}
     <div class="container mt-4">
 
       <h3 class="mb-3">nanoCMS Help</h3>
@@ -170,7 +142,7 @@
             </p>
             <ul>
               <li>
-                <strong>Set the token:</strong> Define your access token in the <code>.env</code> file using <code>ACCESS_TOKEN=your_secret_token</code>.
+                <strong>Set the token:</strong> Generate the access token in <b>Settings → API Token</b> and copy it once — it is stored only as a hash.
               </li>
               <li>
                 <strong>Send requests:</strong> Use <code>Authorization: Bearer &lt;your_token&gt;</code> in your API and file requests.
@@ -346,5 +318,5 @@ func main() {
         </ul>
       </div>
     </div>
-  </body>
-</html>
+{% endblock %}
+{% block scripts %}<script>hljs.highlightAll();</script>{% endblock %}

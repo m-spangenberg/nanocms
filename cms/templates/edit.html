@@ -1,42 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Edit {{ stream }} - nanoCMS</title>
-    <!-- icons and manifest -->
-  <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
-  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}">
-  <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}">
-  <link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}">
-  <!-- styles -->
-  <link href="{{ url_for('static', filename='css/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
-  <script src="{{ url_for('static', filename='js/bootstrap/bootstrap.bundle.min.js') }}"></script>
-  <script>
-    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      document.documentElement.setAttribute('data-bs-theme', 'dark');
-    }
-  </script>
+{% extends "base.html" %}
+{% block title %}Edit {{ stream }} - nanoCMS{% endblock %}
+{% block head_extra %}
   <style>
     textarea {
       font-family: monospace;
       white-space: pre;
     }
   </style>
-</head>
-
-<body>
-
-  <nav class="navbar bg-body-tertiary px-3 d-flex justify-content-between">
-    <a href="{{ url_for('main.dashboard') }}" class="navbar-brand mb-0 h1" style="text-decoration: none; color: inherit;">nanoCMS</a>
-    <div class="d-flex align-items-center" style="gap: 0.5em;">
-      <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-primary">Dashboard</a>
-      <a href="{{ url_for('main.help_view') }}" class="btn btn-outline-info">Help</a>
-      <a href="{{ url_for('main.settings') }}" class="btn btn-outline-warning">Settings</a>
-      <a href="{{ url_for('main.logout') }}" class="btn btn-outline-secondary">Logout</a>
-    </div>
-  </nav>
-
+{% endblock %}
+{% block content %}
   <div class="container mt-4">
 
     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -155,7 +127,53 @@
     </form>
 
 
-    <script>
+    
+
+    <form method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3">
+        <label for="data" class="form-label">JSON Data</label>
+        <textarea class="form-control" name="data" id="data" rows="20">{{ data }}</textarea>
+      </div>
+      <div class="mb-3">
+        <label for="file" class="form-label">Upload Image or PDF (png, jpg, jpeg, pdf)</label>
+        <input class="form-control" type="file" id="file" name="file">
+        <div class="form-text">After upload, reference the file as <code>static/uploads/{{ stream }}/&lt;filename&gt;</code> in your JSON.</div>
+      </div>
+      <div class="mb-3">
+        <label for="accessTokenRequired" class="form-label">Require Access Token?</label>
+        <select class="form-select" id="accessTokenRequired" name="accessTokenRequired">
+          <option value="false">No</option>
+          <option value="true">Yes</option>
+        </select>
+        <div class="form-text">If set to Yes, saving will embed <code>"access_token_required": true</code> in the stream JSON. This will require an access token for any API requests to this stream. Make sure HTTPS is enabled before using this feature.</div>
+      </div>
+  <button type="submit" class="btn btn-success" onclick="return handleAccessTokenFlag()">Save Changes</button>
+
+    </form>
+
+    {% if uploaded_files %}
+    <hr>
+    <h5>Uploaded Files</h5>
+    <ul class="list-group mb-3">
+      {% for filename in uploaded_files %}
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <div>
+          <a href="{{ url_for('main.uploaded_file', stream=stream, filename=filename) }}" target="_blank">{{ filename }}</a>
+          <button class="btn btn-sm btn-outline-secondary ms-2" onclick="navigator.clipboard.writeText('static/uploads/{{ stream }}/{{ filename }}')">Copy Reference</button>
+        </div>
+        <form method="POST" action="{{ url_for('main.delete_uploaded_file', stream=stream, filename=filename) }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this file?')">Delete</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+{% endblock %}
+{% block scripts %}
+<script>
       // Change indicator logic
       document.addEventListener('DOMContentLoaded', function() {
         const textarea = document.getElementById('data');
@@ -204,35 +222,6 @@
         navigator.clipboard.writeText(code);
       }
     </script>
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        {% for category, message in messages %}
-          <div class="alert alert-{{ category }}">{{ message }}</div>
-        {% endfor %}
-      {% endif %}
-    {% endwith %}
-
-    <form method="POST" enctype="multipart/form-data">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="mb-3">
-        <label for="data" class="form-label">JSON Data</label>
-        <textarea class="form-control" name="data" id="data" rows="20">{{ data }}</textarea>
-      </div>
-      <div class="mb-3">
-        <label for="file" class="form-label">Upload Image or PDF (png, jpg, jpeg, pdf)</label>
-        <input class="form-control" type="file" id="file" name="file">
-        <div class="form-text">After upload, reference the file as <code>static/uploads/{{ stream }}/&lt;filename&gt;</code> in your JSON.</div>
-      </div>
-      <div class="mb-3">
-        <label for="accessTokenRequired" class="form-label">Require Access Token?</label>
-        <select class="form-select" id="accessTokenRequired" name="accessTokenRequired">
-          <option value="false">No</option>
-          <option value="true">Yes</option>
-        </select>
-        <div class="form-text">If set to Yes, saving will embed <code>"access_token_required": true</code> in the stream JSON. This will require an access token for any API requests to this stream. Make sure HTTPS is enabled before using this feature.</div>
-      </div>
-  <button type="submit" class="btn btn-success" onclick="return handleAccessTokenFlag()">Save Changes</button>
 <script>
 // On page load, set the select based on JSON data
 document.addEventListener('DOMContentLoaded', function() {
@@ -266,26 +255,4 @@ function handleAccessTokenFlag() {
   return true;
 }
 </script>
-    </form>
-
-    {% if uploaded_files %}
-    <hr>
-    <h5>Uploaded Files</h5>
-    <ul class="list-group mb-3">
-      {% for filename in uploaded_files %}
-      <li class="list-group-item d-flex justify-content-between align-items-center">
-        <div>
-          <a href="/uploads/{{ stream }}/{{ filename }}" target="_blank">{{ filename }}</a>
-          <button class="btn btn-sm btn-outline-secondary ms-2" onclick="navigator.clipboard.writeText('static/uploads/{{ stream }}/{{ filename }}')">Copy Reference</button>
-        </div>
-        <form method="POST" action="/uploads/{{ stream }}/{{ filename }}/delete" style="display:inline;">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this file?')">Delete</button>
-        </form>
-      </li>
-      {% endfor %}
-    </ul>
-    {% endif %}
-  </div>
-</body>
-</html>
+{% endblock %}

@@ -1,25 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Error</title>
-  <!-- icons and manifest -->
-  <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
-  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}">
-  <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}">
-  <link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}">
-  <!-- styles -->
-  <link href="{{ url_for('static', filename='css/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
-  <script src="{{ url_for('static', filename='js/bootstrap/bootstrap.bundle.min.js') }}"></script>
-  <script>
-    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      document.documentElement.setAttribute('data-bs-theme', 'dark');
-    }
-  </script>
-</head>
-
-<body class="bg-body-secondary">
-
+{% extends "base.html" %}
+{% block title %}Error - nanoCMS{% endblock %}
+{% block body_class %}bg-body-secondary{% endblock %}
+{% block nav %}{% endblock %}
+{% block flashes %}{% endblock %}
+{% block content %}
   <div class="container mt-5">
     <div class="card border-danger">
       <div class="card-header bg-danger text-white">
@@ -27,9 +11,8 @@
       </div>
       <div class="card-body">
         <p class="lead text-danger">{{ error }}</p>
-        <a href="{{ url_for('main_bp.dashboard') }}" class="btn btn-outline-secondary">Back to Dashboard</a>
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-secondary">Back to Dashboard</a>
       </div>
     </div>
   </div>
-</body>
-</html>
+{% endblock %}

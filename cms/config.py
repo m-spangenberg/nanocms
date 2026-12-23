@@ -1,3 +1,4 @@
+import os
 import yaml
 from pathlib import Path
 
@@ -26,18 +27,52 @@ ACCESS_TOKEN_FILE = DATA_DIR / "access_token.txt"
 FIRST_START_FILE = DATA_DIR / "first_start_pw.txt"
 
 
+def write_private_file(path, content):
+    """Write text to *path* with 0600 permissions (owner read/write only)."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.write(fd, content.encode())
+    finally:
+        os.close(fd)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+_settings_cache = {"key": None, "value": None}
+
+
 def load_settings():
     """
     Load settings from the SETTINGS_FILE, applying defaults where necessary.
+
+    A missing or malformed settings file falls back to defaults instead of
+    crashing the app at startup. The result is cached by file mtime/size so
+    hot paths (CORS, uploads) do not re-read YAML on every request; a copy
+    is returned so callers cannot mutate the cache.
     """
+    try:
+        stat = SETTINGS_FILE.stat()
+        key = (str(SETTINGS_FILE), stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        key = (str(SETTINGS_FILE), None, None)
+    if _settings_cache["key"] == key and _settings_cache["value"] is not None:
+        return dict(_settings_cache["value"])
+    settings = {}
     if SETTINGS_FILE.exists():
-        with open(SETTINGS_FILE, "r") as f:
-            settings = yaml.safe_load(f) or {}
-    else:
-        settings = {}
+        try:
+            with open(SETTINGS_FILE, "r") as f:
+                loaded = yaml.safe_load(f)
+            if isinstance(loaded, dict):
+                settings = loaded
+        except (OSError, yaml.YAMLError):
+            settings = {}
     for k, v in DEFAULTS.items():
         if k not in settings:
             settings[k] = v
+    _settings_cache["key"] = key
+    _settings_cache["value"] = dict(settings)
     return settings
 
 
@@ -47,8 +82,7 @@ def save_settings(settings):
 
     :param settings: The settings dictionary to save
     """
-    with open(SETTINGS_FILE, "w") as f:
-        yaml.safe_dump(settings, f)
+    write_private_file(SETTINGS_FILE, yaml.safe_dump(settings))
 
 
 def get_allowed_cors_origins():
@@ -61,6 +95,10 @@ def get_allowed_cors_origins():
     origins = settings.get("allowed_cors_origins", DEFAULTS["allowed_cors_origins"])
     if isinstance(origins, str):
         origins = [o.strip() for o in origins.split(",") if o.strip()]
+    elif isinstance(origins, list):
+        origins = [str(o).strip() for o in origins if str(o).strip()]
+    else:
+        origins = list(DEFAULTS["allowed_cors_origins"])
     return origins
 
 
@@ -74,4 +112,8 @@ def get_allowed_extensions():
     exts = settings.get("allowed_extensions", DEFAULTS["allowed_extensions"])
     if isinstance(exts, str):
         exts = [e.strip().lower() for e in exts.split(",") if e.strip()]
+    elif isinstance(exts, list):
+        exts = [str(e).strip().lower() for e in exts if str(e).strip()]
+    else:
+        exts = list(DEFAULTS["allowed_extensions"])
     return set(exts)

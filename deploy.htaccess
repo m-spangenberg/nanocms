@@ -1,13 +1,14 @@
-# Namecheap / LiteSpeed friendly .htaccess for nano-cms
-# - Preserve provider-inserted Passenger block
-# - Serve existing static files directly
-# - Protect sensitive files
+# nanoCMS .htaccess template for Namecheap / LiteSpeed + Passenger.
+# Copy to the app root as `.htaccess` and replace the %...% placeholders
+# with your host's paths (e.g. from the Passenger config your host shows).
+# - Serve only /static/ assets directly
+# - Protect data/ and sensitive files
 # - Enforce HTTPS and provide safe caching/security headers
 
 # DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN
-PassengerAppRoot "/home/rojoauof/app_cms"
+PassengerAppRoot "%APP_ROOT%"
 PassengerBaseURI "/"
-PassengerPython "/home/rojoauof/virtualenv/app_cms/3.11/bin/python"
+PassengerPython "%PYTHON_BIN%"
 # DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION END
 
 <IfModule mod_rewrite.c>
@@ -17,12 +18,14 @@ PassengerPython "/home/rojoauof/virtualenv/app_cms/3.11/bin/python"
     RewriteCond %{HTTPS} !=on
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-    # If the requested resource exists as a file or directory, serve it directly
-    RewriteCond %{REQUEST_FILENAME} -f [OR]
-    RewriteCond %{REQUEST_FILENAME} -d
-    RewriteRule ^ - [L]
+    # Never serve the data directory (streams, settings, secrets).
+    RewriteRule ^data/.* - [F,L]
 
-    # Otherwise allow Passenger to handle the request
+    # Serve only static assets directly; everything else goes to Passenger.
+    # Serving any existing file would expose data/*.json without auth.
+    RewriteCond %{REQUEST_URI} ^/static/
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^ - [L]
 </IfModule>
 
 # Disable directory listings

@@ -22,10 +22,10 @@
 - Security features:
   - Basic login authentication
   - Stream-level access control (Bearer token)
-  - Password hashing with bcrypt
+  - Password hashing with Werkzeug (scrypt)
   - CSRF protection for all forms
-  - HTTPS enforcement for token-protected endpoints
-  - Rate limiting to prevent abuse
+  - HTTPS required for anonymous access to token-protected streams/uploads
+  - Rate limiting: 10 login attempts/min per IP, 120 API/upload requests/min per IP
 - Settings management
   - CORS support for API endpoints (you can set allowed origins)
   - Allow custom file extensions for uploads
@@ -36,7 +36,7 @@
 
 - Streams are just JSON files in the `data/` folder (e.g. `data/events.json`).
 - Each stream can have any structure you want - add fields, rules, expiry dates, etc.
-- Uploaded files for each stream are stored in `static/uploads/<stream>/`.
+- Uploaded files for each stream are stored in `cms/static/uploads/<stream>/` and served from `/uploads/<stream>/<filename>`.
 - The dashboard lets you add, rename, or delete streams safely.
 - Change indicator shows when you have unsaved edits in the editor.
 
@@ -46,7 +46,7 @@
   {
     "title": "Jake Morley and the Frenetic 4",
     "date": "2025-05-30",
-    "image": "static/uploads/events/art-jake-morley-01.jpg",
+    "image": "/uploads/events/art-jake-morley-01.jpg",
     "expiry": "2025-06-01",
     "tags": ["music", "live"]
   }
@@ -56,12 +56,12 @@
 **Tips:**
 - You can add any fields you want (e.g. `expiry`, `rules`, `tags`).
 - Your frontend can use these fields for filtering, display, or logic.
-- To reference an uploaded file, use `static/uploads/<stream>/<filename>` in your JSON.
+- To reference an uploaded file, use `/uploads/<stream>/<filename>` in your JSON.
 
 ## Quickstart
 
-> [!CAUTION]
-> While this code is functional, it may contain bugs and lacks extensive testing. Use at your own risk, especially in production environments.
+> [!NOTE]
+> nanoCMS is a single-admin, file-based CMS. It is not multi-user and has no database. For shared hosting (e.g. Namecheap/LiteSpeed), copy `deploy.htaccess` to `.htaccess` and replace the `%APP_ROOT%` / `%PYTHON_BIN%` placeholders.
 
 ### Requirements
 - Python 3.11+
@@ -84,14 +84,20 @@ The app automates the initial setup. On first run, it creates a `data/` folder a
 ```bash
 uv run application.py  # or: python application.py
 ```
-Visit [http://localhost:5000](http://localhost:5000) in your browser.
+Visit [http://localhost:5000](http://localhost:5000) in your browser. The session cookie is Secure by default; for local HTTP set `NANOCMS_SESSION_COOKIE_SECURE=false` in `.env` (see `.env.example`).
+
+### Tests
+```bash
+uv run pytest
+```
+The suite covers login/first-login, the token API, path traversal, uploads, and settings validation, using throwaway data directories. It runs with coverage reporting and fails below 90% total coverage.
 
 ## Troubleshooting
 
 - **Can't log in?** Use `admin` and the generated password from the console on first run. The password is also saved in `data/first_start_pw.txt`.
-- **File upload not working?** Ensure `static/uploads/` is writable.
+- **File upload not working?** Ensure `cms/static/uploads/` is writable.
 - **App won't start?** Check Python version and dependencies.
-- **Want to reset?** Delete or edit files in `data/` and `static/uploads/`.
+- **Want to reset?** Delete or edit files in `data/` and `cms/static/uploads/`.
 - **CSRF errors?** Make sure all POST forms include the CSRF token as a hidden input.
 - **Token errors?** Ensure you are using HTTPS and sending the correct Bearer token in requests.
 
